@@ -20,13 +20,36 @@ app.use(bodyParser.urlencoded({extended: true}));
 // });
 // db.connect();
 
-const isRender = process.env.DATABASE_URL?.includes("render.com");
+// Use SSL for hosted databases (Render, Neon, etc.), but not for a local one
+const dbUrl = process.env.DATABASE_URL || "";
+const isLocal = !dbUrl || /@(localhost|127\.0\.0\.1)/.test(dbUrl);
 
-const db = new pg.Client({
-  connectionString: process.env.DATABASE_URL,
-  ssl: isRender ? { rejectUnauthorized: false } : false,
+// A pool reconnects on its own and does not crash the app if the database is unreachable
+const db = new pg.Pool({
+  connectionString: dbUrl,
+  ssl: isLocal ? false : { rejectUnauthorized: false },
 });
-db.connect();  
+db.on("error", (err) => console.error("Database error:", err.message));
+
+// Create the table on first run, so a brand new database works straight away
+async function setupDatabase() {
+  try {
+    await db.query(`CREATE TABLE IF NOT EXISTS read_books (
+      id SERIAL PRIMARY KEY,
+      isbn TEXT NOT NULL UNIQUE,
+      cover_url TEXT,
+      title TEXT NOT NULL,
+      author TEXT,
+      review TEXT,
+      rating REAL,
+      date_added TIMESTAMPTZ DEFAULT now()
+    )`);
+    console.log("Database ready");
+  } catch (err) {
+    console.error("Database unavailable:", err.message);
+  }
+}
+setupDatabase();
 
 async function allBooks(){
     const result = await db.query('SELECT * FROM read_books ORDER BY id DESC');
@@ -211,6 +234,12 @@ app.post('/delete', async(req, res) => {
        console.log(error);
        res.status(500).send('Failed to delete book.');
     }
+});
+
+// Friendly message instead of a crash when something unexpected fails (for example, no database)
+app.use((err, req, res, next) => {
+    console.error(err.message);
+    res.status(500).send('Something went wrong. The database may be unavailable. Please try again shortly.');
 });
 
 app.listen(port, () =>{
