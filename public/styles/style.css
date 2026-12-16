@@ -268,3 +268,10 @@ input[type=number] {
     gap: 7px;
   }
 }
+.empty-shelf {
+  text-align: center;
+  padding: 60px 20px;
+}
+.empty-shelf h2 {
+  margin-bottom: 10px;
+}
