@@ -24,8 +24,8 @@ This website is a personal book showcase where I display books I've read, share 
 ![Screenshot](/public/images/desktop-preview.png)
 
 ### Links
-- Solution URL: https://goodbooks-c5le.onrender.com/
-- Live URL: https://github.com/lulublake/goodbooks.git
+- Live URL: https://goodbooks-c5le.onrender.com/
+- Code: https://github.com/lulublake/goodbooks
 
 ## Technologies Used
 

@@ -90,8 +90,9 @@ app.post('/search', async(req, res) => {
         });
     } catch (error) {
         console.log(error);
+        res.status(500).send('Search failed. Please try again.');
     }
-     
+
 });
 
 app.post('/add', async(req, res) => {
@@ -115,9 +116,15 @@ app.post('/new', async(req, res) => {
             `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`
         );
         const bookData = apiRequest.data[`ISBN:${isbn}`];
+        if(!bookData){
+            return res.render('newbook.ejs', {
+                isbn_error: 'Book not found'
+            });
+        }
         const title = bookData.title;
-        const author = bookData.authors[0].name;
-        const cover_url = bookData.cover.medium;
+        // some Open Library records have no author or cover
+        const author = bookData.authors?.[0]?.name ?? 'Unknown author';
+        const cover_url = bookData.cover?.medium ?? null;
 
         const alreadyExists = await db.query(
             'SELECT * FROM read_books WHERE isbn = $1',
@@ -158,18 +165,27 @@ app.post('/new', async(req, res) => {
 
 app.post('/update', async(req, res) => {
     const bookId = req.body.bookID;
-    const review = req.body.review;
-    const rating = parseFloat(req.body.rating);
+    let review = req.body.review;
+    let rating = parseFloat(req.body.rating);
 
     try {
         const result = await db.query('SELECT * FROM read_books WHERE id = $1', [bookId]);
         const bookDetails = result.rows[0];
 
+        if(!bookDetails){
+            return res.status(404).send('Book not found.');
+        }
+
+        // keep the saved value when a field is left blank
         if(!review){
             review = bookDetails.review;
         }
         if(!rating){
             rating = bookDetails.rating;
+        }
+
+        if(rating < 1 || rating > 10){
+            return res.status(400).send('Rating must be between 1 and 10.');
         }
 
         await db.query(
@@ -192,7 +208,8 @@ app.post('/delete', async(req, res) => {
         );
         res.redirect('/');
     } catch (error) {
-       console.log(error); 
+       console.log(error);
+       res.status(500).send('Failed to delete book.');
     }
 });
 
