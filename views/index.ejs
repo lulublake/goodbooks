@@ -18,12 +18,19 @@
     </form>
 </div>
 <div class="all-books">
-    <% if (books) { %>
+    <% if (!books || books.length === 0) { %>
+        <div class="empty-shelf">
+            <h2>Your shelf is empty</h2>
+            <p>Click <strong>Add new book</strong>, enter a book's ISBN and write a short review to get started.</p>
+        </div>
+    <% } else { %>
         <% for (let i = 0; i < books.length; i++) { %>
             <% let book = books[i] %>
             <div class="book">
                 <div>
-                    <img src="<%= book.cover_url %>" alt="<%= book.title %>" class="book-img">
+                    <% if (book.cover_url) { %>
+                        <img src="<%= book.cover_url %>" alt="<%= book.title %>" class="book-img">
+                    <% } %>
                 </div>
                 <div class="book-details">
                     <h2><%= book.title %> by <%= book.author %></h2>
@@ -37,9 +44,7 @@
                 </div>
             </div>
         <% } %>        
-    <% } else{ %>
-        <h2>No book found.</h2>
-    <% } %> 
+    <% } %>
 </div>
 
 <%- include('partials/footer.ejs') %>
